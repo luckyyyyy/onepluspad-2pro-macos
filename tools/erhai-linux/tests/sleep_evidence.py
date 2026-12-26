@@ -35,4 +35,9 @@ with tempfile.TemporaryDirectory() as tmp:
     check(d, rows[:-1] + [rows[-1].replace("10 11", "10 10")], False)
     check(d, rows[:-1] + [rows[-1].replace("10 11", "1 2")], False)
     check(d, rows[:-1] + [rows[-1] + "pmset rejected\n"], False)
+    check(d, [x.replace(reason, reason + "other") for x in rows], False)
+    (d / "vm.log").write_text(
+        "# BEAT_0\n" + "".join(f"BEAT_{i}\n" for i in range(1, 12)) + "release ok=1\n"
+    )
+    check(d, [x.replace(reason, "sleep prevented by powerd, vmm)") for x in rows], True)
 print("PASS per-trial sleep evidence")

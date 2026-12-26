@@ -9,7 +9,10 @@ folder = Path(sys.argv[1])
 log = (folder / "power.log").read_text()
 vm = (folder / "vm.log").read_text()
 beats = list(map(int, re.findall(r"^BEAT_(\d+)$", vm, re.MULTILINE)))
-if not beats or beats != list(range(len(beats))) or "release ok=1" not in vm:
+# dash may print its initial prompt on the same line as BEAT_0.
+# sleep.sh counts only lines beginning with BEAT_, so keep its indices.
+start = int(bool(re.search(r"^# BEAT_0$", vm, re.MULTILINE)))
+if not beats or beats != list(range(start, start + len(beats))) or "release ok=1" not in vm:
     raise ValueError("guest heartbeat or release failure")
 passed = 0
 blocked = 0
@@ -31,7 +34,7 @@ for trial in trials:
     refused = (
         len(seq) == 2
         and seq[0] == seq[1]
-        and "sleep prevented by vmm" in trial
+        and re.search(r"sleep prevented by (?:[^,()\n]+, *)*vmm(?=,|\)|$)", trial, re.M) is not None
         and "Sleeping now" in trial
         and "PreventSystemSleep" in trial
         and "Erhai Linux VM is running" in trial

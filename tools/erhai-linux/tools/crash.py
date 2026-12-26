@@ -22,7 +22,7 @@ for i in range(1, 11):
         value("Outstanding") == 0
         and value("Opens") == clean
         and '"VMQuarantined" = No' in s
-        and re.search(r"^GUEST_ALIVE$", s, re.MULTILINE)
+        and re.search(r"^(?:# )?GUEST_ALIVE$", s, re.MULTILINE)
         and "2048 MiB" in s
         and "cpus=4 tty=/dev/hvc0" in s
         and f"before opened={clean} cleaned={clean} quarantine=0 id=0" in t

@@ -36,8 +36,8 @@ crash)
         log="$out/crash$i.log"
         ./vmm "${args[@]}" 45 'echo GUEST_ALIVE; sleep 35' >"$log" 2>&1 &
         pid=$!
-        for j in {1..200}; do grep -q '^GUEST_ALIVE' "$log" && break; sleep 0.1; done
-        grep -q '^GUEST_ALIVE' "$log"
+        for j in {1..200}; do grep -Eq '^(# )?GUEST_ALIVE[[:space:]]*$' "$log" && break; sleep 0.1; done
+        grep -Eq '^(# )?GUEST_ALIVE[[:space:]]*$' "$log"
         kill -KILL "$pid"
         wait "$pid" || test "$?" = 137
         sleep 1
