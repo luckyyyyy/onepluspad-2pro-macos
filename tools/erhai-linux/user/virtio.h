@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-2-Clause-Patent
+#include <inttypes.h>
 // Minimal virtio 1.x split rings over the dedicated Gunyah DMA parcel.
 // Queue and MMIO access is serialized by the userspace device mutex.
 #pragma once
@@ -44,7 +45,7 @@ static U get(const void *p, unsigned n) {
 }
 static void put(void *p, U x, unsigned n) { memcpy(p, &x, n); }
 static void bad(Device *d, const char *where, U val) {
-    fprintf(stderr, "virtio %u %s 0x%llx\n", d->id, where, val);
+    fprintf(stderr, "virtio %u %s 0x%" PRIx64 "\n", d->id, where, val);
     atomic_store(&done, 3);
 }
 static void irq(Device *d) {
