@@ -101,8 +101,11 @@ struct Extent {
     Word drop() {
         Word completed = 0;
         if (buf) {
-            if (buf->complete() == kIOReturnSuccess)
-                completed = range.bytes;
+            // A failed complete leaves ownership of the wire uncertain.
+            // Preserve both the descriptor and its backing until reboot.
+            if (buf->complete() != kIOReturnSuccess)
+                return 0;
+            completed = range.bytes;
             buf->release();
             buf = nullptr;
         }
@@ -159,8 +162,10 @@ struct Live {
         if (!sg)
             return false;
         failCode = 2;
-        if (pool && !dma.create(pool * MiB, true))
+        if (pool && !dma.create(pool * MiB, true)) {
+            uncertain = dma.buf != nullptr;
             return false;
+        }
         // The first 64 MiB carry the Image, DTB and initrd in this order.
         // No byte in the remaining anonymous guest RAM is host-addressed.
         // A bit per possible PFN lets us coalesce those pages in PA order.
@@ -187,7 +192,11 @@ struct Live {
                 else
                     allowPrivate = false;
             }
-            if (!alternate && !a.create(block, false, hidden, linear, pageable)) {
+            if (!alternate && (a.buf || !a.create(block, false, hidden, linear, pageable))) {
+                if (a.buf) {
+                    uncertain = true;
+                    return false;
+                }
                 if (linear && block > MiB) {
                     hint = block / 2;
                     continue;
@@ -392,9 +401,19 @@ struct Live {
                 return false;
             guest = 0;
         }
-        while (count)
-            releasedBytes += spans[--count].drop();
-        releasedBytes += dma.drop();
+        while (count) {
+            Word bytes = spans[count - 1].drop();
+            if (!bytes)
+                return false;
+            releasedBytes += bytes;
+            --count;
+        }
+        if (dma.buf) {
+            Word bytes = dma.drop();
+            if (!bytes)
+                return false;
+            releasedBytes += bytes;
+        }
         if (table) {
             table->release();
             table = nullptr;

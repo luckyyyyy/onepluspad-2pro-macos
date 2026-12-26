@@ -100,7 +100,8 @@ class ErhaiVMClient final : public IOUserClient {
                     p->setProperty("FailedSpans", v.count, 32);
                     p->setProperty("FailedRanges", v.nsg, 32);
                 }
-                v.teardown();
+                if (!v.teardown())
+                    publish(false);
                 return kIOReturnNoMemory;
             }
             v.owner = this;
