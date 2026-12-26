@@ -58,3 +58,7 @@ sudo ./vmm 2048 4 disk2048.dtb 200 "$(cat benchmark.cmd)" >bench.log 2>&1
 ```
 
 交互行以 `-` 结尾，来宾执行 `poweroff -f` 退出。数字依次为主内存 MiB、共享池 MiB、设备树文件和整机运行时间上限（秒）。时间限制在 HVC 之间检查，无法中止一个卡住的 HVC。只读盘，临时文件放在 /tmp。来宾如需出网执行 `ip route add default via 192.0.2.1`。宿主睡眠回归仅在上述自动唤醒镜像执行 `sudo bash sleep.sh`。把日志目录复制回开发机后用 `python3 tools/stats.py life` 和 `python3 tools/stats.py crash --prefix recover --count 10` 生成 CSV。脚本对内存漂移超标也返回非零。
+
+## HTTP 回归
+
+普通根盘使用 dash 和 GNU Wget。Debian bookworm 的静态 BusyBox wget 不支持 -T，在这套环境中该参数会触发段错误。BusyBox ash 会优先运行内置命令，换用 dash 使 wget 按 PATH 查找。在独立测试机上运行 `python3 tests/traffic.py <局域网IPv4>`。将 tests/fetch.sh 复制到平板的载荷目录，在没有其他来宾运行时执行 `sudo bash fetch.sh <IPv4>:<端口> fetch.log`。服务只提供五次固定 4 MiB 响应。校验每个响应内容，任何一次失败或未能回收 VM 都返回非零状态。旧根盘可用 `timeout 10 wget -O /tmp/test.bin URL`。

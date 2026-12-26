@@ -37,3 +37,9 @@ minimal Ubuntu userspace with no exposed frequency policy. Different host
 caches, schedulers and DMA layouts limit comparisons. Mean gateway RTT for
 five packets was 0.415 ms for userspace NAT and 0.164 ms for TAP. Full Ubuntu,
 idle power, maintainer regression and design acceptance are outstanding.
+
+The initial static BusyBox wget crashed with -T before opening a socket.
+The revised guest uses dash and GNU Wget. Five 4 MiB reads with -T passed
+the content check on the tablet. The performance table above predates that
+root filesystem change. One allocation was refused by the fragmentation
+guard before the network re-test. No VMID remained outstanding.
