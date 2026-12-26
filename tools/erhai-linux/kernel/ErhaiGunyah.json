@@ -1,0 +1,15 @@
+{
+  "name": "ErhaiGunyah", "bundle": "org.erhai.driver.ErhaiGunyah",
+  "copyright": "", "version": "0.1.0",
+  "objects": "/build/native-kexts/ErhaiGunyah/objects.json",
+  "start": "_native_kext_start", "stop": "_native_kext_stop",
+  "libraries": {
+    "com.apple.kpi.bsd": "18.0.0", "com.apple.kpi.iokit": "18.0.0",
+    "com.apple.kpi.libkern": "18.0.0", "com.apple.kpi.mach": "18.0.0",
+    "com.apple.kpi.private": "18.0.0", "com.apple.kpi.unsupported": "18.0.0"
+  },
+  "personalities": {"ErhaiGunyah":{
+    "CFBundleIdentifier":"org.erhai.driver.ErhaiGunyah","IOClass":"ErhaiGunyah",
+    "IOProviderClass":"IOPlatformExpertDevice","IOMatchCategory":"ErhaiGunyah","IOProbeScore":100
+  }}
+}

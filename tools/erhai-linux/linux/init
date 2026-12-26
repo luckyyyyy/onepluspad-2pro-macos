@@ -1,0 +1,15 @@
+#!/bin/busybox sh
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+/bin/busybox --install -s /bin
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mkdir -p /dev/pts /run /tmp
+mount -t devpts devpts /dev/pts
+echo "ERHAI_INIT uname=$(uname -srmo) cpus=$(nproc)"
+cat /proc/meminfo | head -3
+cat /proc/cmdline
+ls /sys/bus/virtio/devices/
+echo ERHAI_SHELL
+exec /bin/sh -i

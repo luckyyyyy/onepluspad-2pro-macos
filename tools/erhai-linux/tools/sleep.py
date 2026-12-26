@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+"""Require either real resume or refusal visible in pmset plus live VM proof."""
+
+import re
+import sys
+from pathlib import Path
+
+folder = Path(sys.argv[1])
+log = (folder / "power.log").read_text()
+vm = (folder / "vm.log").read_text()
+beats = list(map(int, re.findall(r"^BEAT_(\d+)$", vm, re.MULTILINE)))
+if not beats or beats != list(range(len(beats))) or "release ok=1" not in vm:
+    raise ValueError("guest heartbeat or release failure")
+passed = 0
+blocked = 0
+reason = (
+    (folder / "reason.txt").read_text() if (folder / "reason.txt").exists() else log
+)
+for trial in log.split("trial ")[1:]:
+    seq = re.findall(r"suspends (\d+) \(aborted (\d+)\)", trial)
+    a, b = map(int, re.search(r"beats (\d+) (\d+)", trial).groups())
+    ok = (
+        len(seq) == 2
+        and int(seq[1][0]) > int(seq[0][0])
+        and seq[1][1] == seq[0][1]
+        and a < b <= len(beats)
+    )
+    refused = (
+        len(seq) == 2
+        and seq[0] == seq[1]
+        and a < b <= len(beats)
+        and "sleep prevented by vmm" in reason
+        and "Sleeping now" in trial
+        and "PreventSystemSleep" in trial
+        and "Erhai Linux VM is running" in trial
+    )
+    print(
+        trial.splitlines()[0],
+        seq,
+        a,
+        b,
+        "resumed" if ok else "blocked" if refused else "failed",
+    )
+    blocked += refused
+    passed += ok
+print("confirmed sleep/wake", passed, "continuous heartbeats", len(beats))
+print("visible refusal", blocked)
+sys.exit(int(passed + blocked != 10))

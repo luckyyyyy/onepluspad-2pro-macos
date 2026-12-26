@@ -1,0 +1,1 @@
+ping -c 5 -W 1 192.0.2.1; for i in 1 2 3 4 5; do echo TEST_TCP_$i; printf "GET /4MiB HTTP/1.0\r\n\r\n" | time nc -w 5 192.0.2.1 8000 >/tmp/t; wc -c /tmp/t; done; echo ERHAI_RESULT_$((100*101/2)); sync; poweroff -f

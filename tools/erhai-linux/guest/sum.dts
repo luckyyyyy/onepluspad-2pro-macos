@@ -1,0 +1,52 @@
+/dts-v1/;
+/ {
+    #address-cells = <2>;
+    #size-cells = <2>;
+    compatible = "linux,dummy-virt";
+    interrupt-parent = <&gic>;
+    chosen { bootargs = ""; };
+    memory { device_type = "memory"; reg = <0 0x80000000 0 0x200000>; };
+    gic: interrupt-controller {
+        compatible = "arm,gic-v3";
+        interrupt-controller;
+        #interrupt-cells = <3>;
+        #address-cells = <0>;
+    };
+    cpus {
+        #address-cells = <1>;
+        #size-cells = <0>;
+        cpu@0 {
+            device_type = "cpu";
+            compatible = "arm,armv8";
+            reg = <0>;
+            enable-method = "psci";
+        };
+    };
+    psci { compatible = "arm,psci-1.0"; method = "hvc"; };
+    timer {
+        compatible = "arm,armv8-timer";
+        interrupts = <1 13 0xf04>, <1 14 0xf04>, <1 11 0xf04>, <1 10 0xf04>;
+        always-on;
+    };
+    gunyah-vm-config {
+        image-name = "erhai-sum";
+        vm-type = "aarch64-guest";
+        os-type = "linux";
+        kernel-entry-offset = <0 0>;
+        memory {
+            #address-cells = <2>;
+            #size-cells = <2>;
+            base-address = <0 0x80000000>;
+            size-min = <0 0x200000>;
+            size-max = <0 0x200000>;
+        };
+        interrupts { config = <1>; };
+        vcpus {
+            affinity = "proxy";
+            config = "/cpus";
+            sched-timeslice = <5000>;
+            sched-priority = <0xffffffff>;
+        };
+    };
+    reserved-memory { #address-cells = <2>; #size-cells = <2>; ranges; };
+};
