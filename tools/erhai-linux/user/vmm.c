@@ -252,18 +252,22 @@ int main(int argc, char **argv) {
     IOReturn ar = IOPMAssertionCreateWithName(kIOPMAssertionTypePreventSystemSleep, kIOPMAssertionLevelOn,
                                               CFSTR("Erhai Linux VM is running"), &assertion);
     fprintf(stderr, "power assertion=%x\n", ar);
+    if (ar != kIOReturnSuccess)
+        return 1;
     setvbuf(stdout, NULL, _IONBF, 0);
     signal(SIGINT, onint);
     signal(SIGTERM, onint);
     io_service_t service =
         IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("ErhaiGunyah"));
     if (!service) {
+        IOPMAssertionRelease(assertion);
         fprintf(stderr, "ErhaiGunyah missing\n");
         return 1;
     }
     kern_return_t kr = IOServiceOpen(service, mach_task_self(), 0, &vm);
     IOObjectRelease(service);
     if (kr) {
+        IOPMAssertionRelease(assertion);
         fprintf(stderr, "open: %x %s\n", kr, mach_error_string(kr));
         return 1;
     }
@@ -343,7 +347,6 @@ cleanup:
 end:
     IOServiceClose(vm);
     memstat("after");
-    if (!ar)
-        IOPMAssertionRelease(assertion);
+    IOPMAssertionRelease(assertion);
     return status;
 }

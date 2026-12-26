@@ -13,10 +13,10 @@ if not beats or beats != list(range(len(beats))) or "release ok=1" not in vm:
     raise ValueError("guest heartbeat or release failure")
 passed = 0
 blocked = 0
-reason = (
-    (folder / "reason.txt").read_text() if (folder / "reason.txt").exists() else log
-)
-for trial in log.split("trial ")[1:]:
+trials = log.split("trial ")[1:]
+if [x.splitlines()[0] for x in trials] != [str(i) for i in range(1, 11)]:
+    raise ValueError("Missing or repeated sleep trials")
+for trial in trials:
     seq = re.findall(r"suspends (\d+) \(aborted (\d+)\)", trial)
     a, b = map(int, re.search(r"beats (\d+) (\d+)", trial).groups())
     ok = (
@@ -29,7 +29,7 @@ for trial in log.split("trial ")[1:]:
         len(seq) == 2
         and seq[0] == seq[1]
         and a < b <= len(beats)
-        and "sleep prevented by vmm" in reason
+        and "sleep prevented by vmm" in trial
         and "Sleeping now" in trial
         and "PreventSystemSleep" in trial
         and "Erhai Linux VM is running" in trial
