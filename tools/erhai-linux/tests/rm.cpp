@@ -143,6 +143,20 @@ struct ParcelPort {
     }
 };
 int main() {
+    Metrics state{};
+    assert(!state.imageWritable(false));
+    state.stage = Stage::Memory;
+    assert(state.imageWritable(false));
+    assert(!state.imageWritable(true));
+    state.outstanding = 17;
+    assert(!state.imageWritable(false));
+    state.stage = Stage::Lend;
+    assert(!state.imageWritable(true));
+    state.outstanding = 0;
+    assert(!state.imageWritable(false));
+    state.stage = Stage::Memory;
+    state.error = Error::Rx;
+    assert(!state.imageWritable(false));
     uint8_t prop[40] = {};
     prop[7] = 7;
     prop[15] = 8;

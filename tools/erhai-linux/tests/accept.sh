@@ -9,11 +9,15 @@ boot=$(sysctl -n kern.bootsessionuuid)
 check(){
     [[ $(sysctl -n kern.bootsessionuuid) == "$boot" ]]
     local state
-    state=$(ioreg -rc ErhaiGunyah -l | grep -E '"VM(Cleanups|Opens|AlternateMiB|ExtraMiB|Quarantined|Outstanding)"')
+    state=$(ioreg -rc ErhaiGunyah -l | grep -E '"VM(Cleanups|Opens|CompletedBytes|AlternateMiB|ExtraMiB|Quarantined|Outstanding)"')
     echo "$state"
     grep -q '"VMQuarantined" = No' <<<"$state"
     grep -q '"VMOutstanding" = 0$' <<<"$state"
-    [[ $(awk '/"VMCleanups"/{print $NF}' <<<"$state") == $(awk '/"VMOpens"/{print $NF}' <<<"$state") ]]
+    local extra completed
+    extra=$(awk '/"VMExtraMiB"/{print $NF}' <<<"$state")
+    completed=$(awk '/"VMCompletedBytes"/{print $NF}' <<<"$state")
+    test "$completed" = "$(( (2048+4+extra)*1024*1024 ))"
+    test "$(awk '/"VMCleanups"/{print $NF}' <<<"$state")" = "$(awk '/"VMOpens"/{print $NF}' <<<"$state")"
 }
 args=(2048 4 "${DTB:-disk2048.dtb}")
 guest='ip route add default via 192.0.2.1; ping -c 1 -W 2 192.0.2.1; echo ERHAI_RESULT_$((100*101/2)); sync; poweroff -f'

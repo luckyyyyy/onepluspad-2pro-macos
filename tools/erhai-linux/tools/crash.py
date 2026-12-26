@@ -31,6 +31,14 @@ for i in range(1, 11):
         and (previous is None or previous + 2 == clean)
     ):
         raise ValueError(f"failed pair {i}")
-    a, b = [int(re.search(r"mem before .*?wired=(\d+)", r)[1]) for r in (s, t)]
-    print(i, "cleanup", clean, "wired delta before recovery (MiB)", (b - a) / 256)
+    expected = (2048 + 4 + value("ExtraMiB")) * 1024 * 1024
+    if value("CompletedBytes") != expected:
+        raise ValueError(f"incomplete guest descriptor release in pair {i}")
+    (a, page), (b, next_page) = [
+        map(int, re.search(r"mem before .*?wired=(\d+) page=(\d+)", r).groups())
+        for r in (s, t)
+    ]
+    if page != next_page:
+        raise ValueError("host page size changed")
+    print(i, "cleanup", clean, "wired delta before recovery (MiB)", (b - a) * page / 1048576)
     previous = clean

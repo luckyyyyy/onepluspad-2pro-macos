@@ -53,6 +53,11 @@ struct Metrics {
     uint32_t cycles = 0, host = 0, outstanding = 0, txSpi = 0, rxSpi = 0;
     Stage stage = Stage::Identify;
     Error error = Error::None;
+    // A lost LEND reply leaves no handle. Only the initial host-owned
+    // allocation stage permits image loading, even if the handle is zero.
+    bool imageWritable(bool uncertain) const {
+        return !uncertain && stage == Stage::Memory && !outstanding && error == Error::None;
+    }
 };
 struct Queues {
     Word tx = 0, rx = 0;

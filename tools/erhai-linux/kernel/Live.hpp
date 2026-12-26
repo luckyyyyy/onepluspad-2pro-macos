@@ -98,9 +98,11 @@ struct Extent {
             asm volatile("dc civac, %0" ::"r"(a) : "memory");
         asm volatile("dsb sy" ::: "memory");
     }
-    void drop() {
+    Word drop() {
+        Word completed = 0;
         if (buf) {
-            buf->complete();
+            if (buf->complete() == kIOReturnSuccess)
+                completed = range.bytes;
             buf->release();
             buf = nullptr;
         }
@@ -109,6 +111,7 @@ struct Extent {
             privateBlock = nullptr;
         }
         data = nullptr;
+        return completed;
     }
 };
 // One owner per physical RM queue. These records remain resident even after
@@ -119,7 +122,7 @@ struct Live {
     Range *sg;
     uint32_t count, nsg, mb, handles[2], active;
     uint16_t sequence;
-    Word caps[4], bell;
+    Word caps[4], bell, releasedBytes;
     unsigned cores;
     bool handed[2], configured, initialized, started, uncertain;
     Hvc hyp;
@@ -143,6 +146,7 @@ struct Live {
     bool reserve(unsigned size, unsigned pool) {
         if (size < 64 || size > 2048 || size % 2 || (pool && pool != 2 && pool != 4 && pool != 8))
             return false;
+        releasedBytes = 0;
         failCode = 1;
         remain = lastBlock = extra = alt = 0;
         stats = Metrics{};
@@ -262,8 +266,9 @@ struct Live {
         return true;
     }
     bool load(Word off, Word addr, Word len) {
-        if (!mb || started || handed[0] || !len || off >= Word(mb) * MiB || len > Word(mb) * MiB - off ||
-            addr + len < addr)
+        constexpr Word loadLimit = 64 * MiB;
+        if (!mb || !stats.imageWritable(uncertain) || started || handed[0] || !len ||
+            off >= loadLimit || len > loadLimit - off || addr + len < addr)
             return false;
         for (unsigned i = 0; i < count && len; ++i) {
             auto &a = spans[i];
@@ -388,8 +393,8 @@ struct Live {
             guest = 0;
         }
         while (count)
-            spans[--count].drop();
-        dma.drop();
+            releasedBytes += spans[--count].drop();
+        releasedBytes += dma.drop();
         if (table) {
             table->release();
             table = nullptr;

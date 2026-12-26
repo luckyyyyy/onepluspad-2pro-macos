@@ -15,6 +15,19 @@ class ErhaiVMClient final : public IOUserClient {
               v.openCount, v.cleanCount, unsigned(s.stage), s.rmError, unsigned(s.error), s.outstanding,
               v.uncertain);
     }
+    void publish(bool ok) {
+        auto &v = erhai::live;
+        if (!ok)
+            v.uncertain = true;
+        report(ok);
+        if (auto p = getProvider()) {
+            p->setProperty("VMOpens", v.openCount, 32);
+            p->setProperty("VMCleanups", v.cleanCount, 32);
+            p->setProperty("VMQuarantined", v.uncertain);
+            p->setProperty("VMOutstanding", v.stats.outstanding, 32);
+            p->setProperty("VMCompletedBytes", v.releasedBytes, 64);
+        }
+    }
     void finish() {
         auto &v = erhai::live;
         Guard g;
@@ -23,16 +36,7 @@ class ErhaiVMClient final : public IOUserClient {
             return;
         while (v.active)
             IOLockSleep(v.lock, &v.active, THREAD_UNINT);
-        bool ok = v.teardown();
-        if (!ok)
-            v.uncertain = true;
-        report(ok);
-        if (auto provider = getProvider()) {
-            provider->setProperty("VMOpens", v.openCount, 32);
-            provider->setProperty("VMCleanups", v.cleanCount, 32);
-            provider->setProperty("VMQuarantined", v.uncertain);
-            provider->setProperty("VMOutstanding", v.stats.outstanding, 32);
-        }
+        publish(v.teardown());
         v.owner = nullptr;
     }
 
@@ -49,7 +53,8 @@ class ErhaiVMClient final : public IOUserClient {
     IOReturn clientMemoryForType(UInt32 type, IOOptionBits *options, IOMemoryDescriptor **out) override {
         auto &v = erhai::live;
         Guard g;
-        if (type != 1 || !out || closed || v.owner != this || !v.started || !v.dma.buf || !v.handed[1])
+        if (type != 1 || !out || closed || v.owner != this || v.uncertain || !v.started ||
+            !v.dma.buf || !v.handed[1])
             return kIOReturnNotReady;
         v.dma.buf->retain();
         *out = v.dma.buf;
@@ -127,13 +132,7 @@ class ErhaiVMClient final : public IOUserClient {
             if (sel == 4) {
                 if (ok)
                     v.owner = nullptr;
-                report(ok);
-                if (auto p = getProvider()) {
-                    p->setProperty("VMOpens", v.openCount, 32);
-                    p->setProperty("VMCleanups", v.cleanCount, 32);
-                    p->setProperty("VMQuarantined", !ok);
-                    p->setProperty("VMOutstanding", s.outstanding, 32);
-                }
+                publish(ok);
             }
             return kIOReturnSuccess;
         }
