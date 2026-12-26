@@ -20,20 +20,22 @@ trials = log.split("trial ")[1:]
 if [x.splitlines()[0] for x in trials] != [str(i) for i in range(1, 11)]:
     raise ValueError("Missing or repeated sleep trials")
 previous = 1
+last_counters = None
 for trial in trials:
     seq = re.findall(r"suspends (\d+) \(aborted (\d+)\)", trial)
     a, b = map(int, re.search(r"beats (\d+) (\d+)", trial).groups())
     if not previous <= a < b <= len(beats) or "pmset rejected" in trial:
         raise ValueError("Failed request or reused heartbeat interval")
+    if len(seq) != 2 or (last_counters is not None and last_counters != seq[0]):
+        raise ValueError("Sleep counters changed between trials")
+    last_counters = seq[1]
     previous = b
     ok = (
-        len(seq) == 2
-        and int(seq[1][0]) > int(seq[0][0])
+        int(seq[1][0]) == int(seq[0][0]) + 1
         and seq[1][1] == seq[0][1]
     )
     refused = (
-        len(seq) == 2
-        and seq[0] == seq[1]
+        seq[0] == seq[1]
         and re.search(r"sleep prevented by (?:[^,()\n]+, *)*vmm(?=,|\)|$)", trial, re.M) is not None
         and "Sleeping now" in trial
         and "PreventSystemSleep" in trial

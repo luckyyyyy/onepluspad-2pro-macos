@@ -29,6 +29,14 @@ with tempfile.TemporaryDirectory() as tmp:
         for i in range(1, 11)
     ]
     check(d, rows, True)
+    resumed = [
+        row.replace("suspends 0", f"suspends {i}", 1).replace(
+            "now...\nsuspends 0", f"now...\nsuspends {i + 1}"
+        )
+        for i, row in enumerate(rows)
+    ]
+    check(d, resumed, True)
+    check(d, [row.replace("now...\nsuspends 0", "now...\nsuspends 1") for row in rows], False)
     check(d, rows[:-1], False)
     check(d, rows[:-1] + [rows[0]], False)
     check(d, rows[:-1] + [rows[-1].replace(reason, "")], False)

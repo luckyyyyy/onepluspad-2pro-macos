@@ -7,8 +7,11 @@ from pathlib import Path
 
 d = Path(sys.argv[1])
 log = Path(str(d) + ".out").read_text()
-if len(re.findall(r"Killed: 9", log)) != 10:
-    raise ValueError("Missing SIGKILL evidence")
+events = [line for line in log.splitlines() if "Killed: 9" in line or line.startswith("crash ")]
+if len(events) != 20 or any(
+    "Killed: 9" not in events[2 * j] or events[2 * j + 1] != f"crash {j + 1}" for j in range(10)
+):
+    raise ValueError("Expected one SIGKILL before each completed pair")
 previous = None
 for i in range(1, 11):
     s = (d / f"crash{i}.log").read_text()
@@ -21,6 +24,11 @@ for i in range(1, 11):
     if not (
         value("Outstanding") == 0
         and value("Opens") == clean
+        and f"before opened={clean - 1} cleaned={clean - 1} quarantine=0 id=0" in s
+        and value("Opens", t) == value("Cleanups", t) == clean + 1
+        and value("Outstanding", t) == 0
+        and value("CompletedBytes", t) == (2052 + value("ExtraMiB", t)) * 1048576
+        and '"VMQuarantined" = No' in t
         and '"VMQuarantined" = No' in s
         and re.search(r"^(?:# )?GUEST_ALIVE$", s, re.MULTILINE)
         and "2048 MiB" in s
