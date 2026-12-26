@@ -28,3 +28,4 @@ cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined tests/virtio.c -o
 c++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -Ikernel tests/select.cpp -o "$out/select"
 "$out/select"
 python3 tests/sleep_evidence.py
+python3 tests/lifecycle_evidence.py

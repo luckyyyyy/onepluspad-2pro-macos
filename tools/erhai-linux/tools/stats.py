@@ -31,6 +31,7 @@ out.writerow(
         "clean",
     ]
 )
+previous = None
 rows = []
 for i in range(1, args.count + 1):
     s = (args.dir / f"{args.prefix}{i}.log").read_text(errors="replace")
@@ -50,7 +51,8 @@ for i in range(1, args.count + 1):
         ]
 
     a, b = mem("before"), mem("after")
-    assert a[3] == b[3]
+    if not a[3] or a[3] != b[3]:
+        raise ValueError("invalid host page size")
     f, d, w = [(b[j] - a[j]) * a[3] / 1048576 for j in range(3)]
     boot = all(
         t in s
@@ -68,10 +70,20 @@ for i in range(1, args.count + 1):
     )
     clean = (
         "release ok=1" in s
-        and '"VMOutstanding" = 0' in s
+        and get(r'"VMOutstanding" = (\d+)') == 0
         and '"VMQuarantined" = No' in s
     )
-    clean = clean and get(r'"VMOpens" = (\d+)') == get(r'"VMCleanups" = (\d+)')
+    opened = get(r'"VMOpens" = (\d+)')
+    extra = get(r'"VMExtraMiB" = (\d+)')
+    stride = 2 if args.prefix == "recover" else 1
+    clean = (
+        clean
+        and opened == get(r'"VMCleanups" = (\d+)')
+        and get(r'"VMCompletedBytes" = (\d+)') == (2048 + 4 + extra) * 1048576
+        and f"before opened={opened - 1} cleaned={opened - 1} quarantine=0 id=0" in s
+        and (previous is None or opened == previous + stride)
+    )
+    previous = opened
     row = [
         i,
         boot,
@@ -84,7 +96,7 @@ for i in range(1, args.count + 1):
         get(r"blk=\d+ bytes=(\d+)"),
         get(r"console=(\d+)"),
         get(r"net=(\d+)"),
-        get(r'"VMExtraMiB" = (\d+)'),
+        extra,
         clean,
     ]
     out.writerow(row)

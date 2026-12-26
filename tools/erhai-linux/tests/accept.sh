@@ -7,7 +7,7 @@ out=${2:?new result directory}
 mkdir -m 700 "$out"
 boot=$(sysctl -n kern.bootsessionuuid)
 check(){
-    [[ $(sysctl -n kern.bootsessionuuid) == "$boot" ]]
+    test "$(sysctl -n kern.bootsessionuuid)" = "$boot"
     local state
     state=$(ioreg -rc ErhaiGunyah -l | grep -E '"VM(Cleanups|Opens|CompletedBytes|AlternateMiB|ExtraMiB|Quarantined|Outstanding)"')
     echo "$state"

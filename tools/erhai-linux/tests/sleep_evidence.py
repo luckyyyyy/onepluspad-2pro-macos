@@ -33,4 +33,6 @@ with tempfile.TemporaryDirectory() as tmp:
     check(d, rows[:-1] + [rows[0]], False)
     check(d, rows[:-1] + [rows[-1].replace(reason, "")], False)
     check(d, rows[:-1] + [rows[-1].replace("10 11", "10 10")], False)
+    check(d, rows[:-1] + [rows[-1].replace("10 11", "1 2")], False)
+    check(d, rows[:-1] + [rows[-1] + "pmset rejected\n"], False)
 print("PASS per-trial sleep evidence")

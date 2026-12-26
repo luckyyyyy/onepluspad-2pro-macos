@@ -53,11 +53,11 @@ Linux 构建从 Debian bookworm 的 linux-source-6.1 开始。保留 Image、roo
 sudo ./vmm 2048 4 disk2048.dtb 60
 sudo ./vmm 2048 4 fast2048.dtb 1800 -
 sudo bash accept.sh life life
-sudo bash accept.sh crash crash
+sudo bash accept.sh crash crash >crash.out 2>&1
 sudo ./vmm 2048 4 disk2048.dtb 200 "$(cat benchmark.cmd)" >bench.log 2>&1
 ```
 
-交互行以 `-` 结尾，来宾执行 `poweroff -f` 退出。数字依次为主内存 MiB、共享池 MiB、设备树文件和整机运行时间上限（秒）。时间限制在 HVC 之间检查，无法中止一个卡住的 HVC。只读盘，临时文件放在 /tmp。来宾如需出网执行 `ip route add default via 192.0.2.1`。宿主睡眠回归仅在上述自动唤醒镜像执行 `sudo bash sleep.sh`。把日志目录复制回开发机后用 `python3 tools/stats.py life` 和 `python3 tools/stats.py crash --prefix recover --count 10` 生成 CSV。脚本对内存漂移超标也返回非零。
+交互行以 `-` 结尾，来宾执行 `poweroff -f` 退出。数字依次为主内存 MiB、共享池 MiB、设备树文件和整机运行时间上限（秒）。时间限制在 HVC 之间检查，无法中止一个卡住的 HVC。只读盘，临时文件放在 /tmp。来宾如需出网执行 `ip route add default via 192.0.2.1`。宿主睡眠回归仅在上述自动唤醒镜像执行 `sudo bash sleep.sh`。把日志目录复制回开发机后用 `python3 tools/stats.py life` 、`python3 tools/crash.py crash` 和 `python3 tools/stats.py crash --prefix recover --count 10` 生成 CSV。脚本对内存漂移超标也返回非零。
 
 ## HTTP 回归
 
